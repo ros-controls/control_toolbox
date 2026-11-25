@@ -2,8 +2,8 @@
 Changelog for package control_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+5.11.1 (2026-11-25)
+-------------------
 * Initialize the wrench filter state with NaN explicitly (`#693 <https://github.com/ros-controls/control_toolbox/issues/693>`_) (`#695 <https://github.com/ros-controls/control_toolbox/issues/695>`_)
 * Contributors: mergify[bot]
 

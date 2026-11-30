@@ -21,7 +21,7 @@ on:
       - .github/workflows/jazzy-build-source.yml
   schedule:
     # Run every day to detect flakiness and broken dependencies
-    - cron: '03 3 * * MON-FRI'
+    - cron: '33 4 * * MON-FRI'
 
 concurrency:
   # PR runs share a group per PR, so a new push cancels the superseded run.

@@ -12,6 +12,10 @@ TestRateLimiterThrowsUnconfigured:
   ros__parameters:
     sampling_interval: 1.0
 
+TestRateLimiterLimitSetAfterConfigure:
+  ros__parameters:
+    sampling_interval: 1.0
+
 TestRateLimiterCompute:
   ros__parameters:
     sampling_interval: 1.0

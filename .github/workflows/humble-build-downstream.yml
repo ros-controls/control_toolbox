@@ -12,6 +12,7 @@ on:
       - '**.cpp'
       - '**.py'
       - '**.yaml'
+      - '!.pre-commit-config.yaml'
       - '.github/workflows/humble-build-downstream.yml'
       - '**/package.xml'
       - '**/CMakeLists.txt'

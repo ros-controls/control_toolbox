@@ -29,8 +29,13 @@ concurrency:
 
 jobs:
   binary-windows:
-    uses: ros-controls/ros2_control_ci/.github/workflows/reusable-ros-tooling-win-build.yml@master
+    uses: ros-controls/ros2_control_ci/.github/workflows/reusable-ros-tooling-win-build.yml@robostack-windows
     with:
       ros_distro: rolling
       ref_for_scheduled_build: master
-      pixi_dependencies: typeguard jinja2 libboost-devel compilers cpp-expected
+
+  binary-windows-lyrical:
+    uses: ros-controls/ros2_control_ci/.github/workflows/reusable-ros-tooling-win-build.yml@robostack-windows
+    with:
+      ros_distro: lyrical
+      ref_for_scheduled_build: master

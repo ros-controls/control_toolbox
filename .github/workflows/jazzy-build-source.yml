@@ -10,6 +10,7 @@ on:
       - '**.cpp'
       - '**.py'
       - '**.yaml'
+      - '!.pre-commit-config.yaml'
       - '.github/workflows/jazzy-build-source.yml'
       - '**/package.xml'
       - '**/CMakeLists.txt'

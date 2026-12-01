@@ -10,6 +10,7 @@ on:
       - '**.cpp'
       - '**.py'
       - '**.yaml'
+      - '!.pre-commit-config.yaml'
       - '.github/workflows/rolling-build-coverage.yml'
       - '**/package.xml'
       - '**/CMakeLists.txt'

@@ -28,6 +28,7 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <limits>
 #include <string>
 
 #include "control_toolbox/pid.hpp"
@@ -871,6 +872,34 @@ TEST(CommandTest, timeArgumentTest)
   EXPECT_FALSE(std::isfinite(cmd4));
   pid1.get_current_pid_errors(pe, ie2, de);
   EXPECT_EQ(ie1, ie2);
+}
+
+TEST(ParameterTest, SetGainsErrorMsgAndNoStdStreams)
+{
+  AntiWindupStrategy antiwindup_strat;
+  antiwindup_strat.type = AntiWindupStrategy::NONE;
+  Pid pid(1.0, 0.0, 0.0, 5.0, -5.0, antiwindup_strat);
+
+  std::string error_msg;
+  testing::internal::CaptureStderr();
+  EXPECT_FALSE(pid.set_gains(1.0, 0.0, 0.0, -1.0, 1.0, antiwindup_strat, error_msg));
+  EXPECT_FALSE(error_msg.empty());
+  EXPECT_NE(error_msg.find("u_min"), std::string::npos);
+
+  Pid::Gains invalid_gains(1.0, 0.0, 0.0, -2.0, 2.0, antiwindup_strat);
+  error_msg.clear();
+  EXPECT_FALSE(pid.set_gains(invalid_gains, error_msg));
+  EXPECT_FALSE(error_msg.empty());
+
+  // Valid update clears any previous error message.
+  EXPECT_TRUE(pid.set_gains(2.0, 0.0, 0.0, 5.0, -5.0, antiwindup_strat, error_msg));
+  EXPECT_TRUE(error_msg.empty());
+
+  // Non-finite inputs return NaN without writing to std::cerr.
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_FALSE(std::isfinite(pid.compute_command(nan, 1.0)));
+  EXPECT_FALSE(std::isfinite(pid.compute_command(1.0, nan, 1.0)));
+  EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
 }
 
 int main(int argc, char ** argv)

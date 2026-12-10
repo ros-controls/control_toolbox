@@ -11,7 +11,14 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <limits>
 #include <memory>
+#include <mutex>
+#include <string>
+#include <vector>
 
 #include "control_toolbox/pid_ros.hpp"
 
@@ -458,7 +465,6 @@ TEST(PidParametersTest, GetParametersTest)
     ASSERT_FALSE(pid.initialize_from_args(0.0, 0.0, 0.0, 0.0, 0.0, ANTIWINDUP_STRAT, false))
       << "Zero u_min and u_max are not valid so initialization should fail";
     ASSERT_TRUE(pid.initialize_from_args(0, 0, 0, U_MAX, U_MIN, ANTIWINDUP_STRAT, false));
-    std::cout << "Setting gains with set_gains()" << std::endl;
     pid.set_gains(P, I, D, U_MAX, U_MIN, ANTIWINDUP_STRAT);
 
     rclcpp::Parameter param;
@@ -917,6 +923,95 @@ TEST(PidParametersTest, MultiplePidInstances)
   EXPECT_EQ(param_1.get_value<double>(), P);
   ASSERT_TRUE(node->get_parameter("PID_2.p", param_2));
   EXPECT_EQ(param_2.get_value<double>(), 2 * P);
+}
+
+TEST(PidParametersTest, NonFiniteInputsAndInvalidGainsUseRosLogging)
+{
+  static std::mutex g_mutex;
+  static std::vector<std::string> g_logs;
+  const char * kLoggerName = "pid_ros_logging_test";
+
+  auto capture_handler = [](
+                           const rcutils_log_location_t * /*location*/, int /*severity*/,
+                           const char * name, rcutils_time_point_value_t /*stamp*/,
+                           const char * format, va_list * args)
+  {
+    if (!name || std::string(name) != "pid_ros_logging_test")
+    {
+      return;
+    }
+    char buf[4096];
+    vsnprintf(buf, sizeof(buf), format, *args);
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_logs.emplace_back(buf);
+  };
+
+  struct LoggingGuard
+  {
+    rcutils_logging_output_handler_t prev;
+    ~LoggingGuard() { rcutils_logging_set_output_handler(prev); }
+  };
+
+  {
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_logs.clear();
+  }
+  ASSERT_EQ(
+    rcutils_logging_set_logger_level(kLoggerName, RCUTILS_LOG_SEVERITY_ERROR), RCUTILS_RET_OK);
+  LoggingGuard guard{rcutils_logging_get_output_handler()};
+  rcutils_logging_set_output_handler(capture_handler);
+
+  auto node = std::make_shared<rclcpp::Node>(kLoggerName);
+  TestablePidROS pid(node, "", "", false);
+
+  AntiWindupStrategy anti;
+  anti.type = AntiWindupStrategy::NONE;
+  ASSERT_TRUE(pid.initialize_from_args(1.0, 0.0, 0.0, 5.0, -5.0, anti, false));
+
+  testing::internal::CaptureStderr();
+  const auto dt = rclcpp::Duration::from_seconds(0.1);
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  EXPECT_FALSE(std::isfinite(pid.compute_command(nan, dt)));
+  EXPECT_FALSE(std::isfinite(pid.compute_command(1.0, nan, dt)));
+
+  EXPECT_FALSE(pid.set_gains(1.0, 0.0, 0.0, -2.0, 2.0, anti));
+
+  // Invalid dynamic parameter update also logs through ROS logging instead of std::cerr.
+  node->set_parameter(rclcpp::Parameter("u_clamp_min", 10.0));
+  EXPECT_TRUE(testing::internal::GetCapturedStderr().empty());
+
+  std::vector<std::string> logs;
+  {
+    std::lock_guard<std::mutex> lk(g_mutex);
+    logs = g_logs;
+  }
+
+  auto has_log = [&](const std::string & needle)
+  {
+    return std::any_of(
+      logs.begin(), logs.end(),
+      [&](const std::string & msg) { return msg.find(needle) != std::string::npos; });
+  };
+  EXPECT_TRUE(has_log("Received a non-finite error value"));
+  EXPECT_TRUE(has_log("Received a non-finite error/error_dot value"));
+  EXPECT_TRUE(has_log("u_min (2) must be less than u_max (-2)"));
+  EXPECT_TRUE(has_log("u_min (10) must be less than u_max (5)"));
+
+  // Finite error with NaN gains produces a NaN command without logging a non-finite error_dot.
+  {
+    std::lock_guard<std::mutex> lk(g_mutex);
+    g_logs.clear();
+  }
+  auto nan_gains_node = std::make_shared<rclcpp::Node>(kLoggerName);
+  TestablePidROS nan_gains_pid(nan_gains_node, "", "", false);
+  ASSERT_TRUE(nan_gains_pid.initialize_from_ros_parameters());
+  EXPECT_FALSE(std::isfinite(nan_gains_pid.compute_command(1.0, dt)));
+
+  {
+    std::lock_guard<std::mutex> lk(g_mutex);
+    logs = g_logs;
+  }
+  EXPECT_FALSE(has_log("Received a non-finite error/error_dot value"));
 }
 
 int main(int argc, char ** argv)

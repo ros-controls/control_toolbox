@@ -171,6 +171,9 @@ if(BUILD_TESTING)
   ament_add_gmock(pid_tests test/pid_tests.cpp)
   target_link_libraries(pid_tests control_toolbox)
 
+  ament_add_gmock(sinusoid_tests test/sinusoid_tests.cpp)
+  target_link_libraries(sinusoid_tests control_toolbox)
+
   ament_add_gmock(rate_limiter_tests test/rate_limiter.cpp)
   target_link_libraries(rate_limiter_tests control_toolbox)
 

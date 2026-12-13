@@ -28,6 +28,7 @@
 
 // Original version: Melonee Wise <mwise@willowgarage.com>
 
+#include <cmath>
 #include <math.h>
 
 #include "control_toolbox/sine_sweep.hpp"
@@ -47,11 +48,20 @@ SineSweep::SineSweep()
 
 bool SineSweep::init(double start_freq, double end_freq, double duration, double amplitude)
 {
-  if (start_freq > end_freq)
+  // The sweep coefficients contain log(end_freq / start_freq) and a division by the
+  // duration. Reject the parameters that make those expressions non-finite instead of
+  // returning true and silently producing a NaN command from update().
+  if (
+    !std::isfinite(start_freq) || !std::isfinite(end_freq) || !std::isfinite(duration) ||
+    !std::isfinite(amplitude))
   {
     return false;
   }
-  if (duration < 0 || amplitude < 0)
+  if (start_freq <= 0.0 || start_freq >= end_freq)
+  {
+    return false;
+  }
+  if (duration <= 0.0 || amplitude < 0.0)
   {
     return false;
   }

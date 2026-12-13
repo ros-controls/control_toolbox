@@ -14,6 +14,7 @@
 
 #include "test_filter_util.hpp"
 
+#include <limits>
 #include <memory>
 #include "gmock/gmock.h"
 
@@ -70,6 +71,28 @@ TEST_F(FilterTest, TestLowPassFilterThrowsUnconfigured)
         std::make_shared<control_filters::LowPassFilter<double>>();
     double in, out;
     ASSERT_THROW(filter_->update(in, out), std::runtime_error);
+}
+
+TEST_F(FilterTest, TestLowPassFilterNonFiniteInputDoesNotPoisonState)
+{
+    double sampling_freq = 1000.0;
+    double damping_freq = 20.5;
+    double damping_intensity = 1.25;
+    double a1 = exp(-1.0 / sampling_freq * (2.0 * M_PI * damping_freq) /
+        (pow(10.0, damping_intensity / -10.0)));
+    double b1 = 1.0 - a1;
+
+    control_toolbox::LowPassFilter<double> filter(sampling_freq, damping_freq, damping_intensity);
+    ASSERT_TRUE(filter.configure());
+
+    double out = 0.0;
+    ASSERT_TRUE(filter.update(1.0, out));
+    ASSERT_TRUE(filter.update(std::numeric_limits<double>::quiet_NaN(), out));
+    EXPECT_DOUBLE_EQ(out, b1);
+
+    // the NaN sample is skipped, the filter continues from the last finite input
+    ASSERT_TRUE(filter.update(1.0, out));
+    EXPECT_DOUBLE_EQ(out, b1 + a1 * b1);
 }
 
 TEST_F(FilterTest, TestLowPassWrenchFilterThrowsUnconfigured)

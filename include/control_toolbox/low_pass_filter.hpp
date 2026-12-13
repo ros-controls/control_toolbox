@@ -197,9 +197,24 @@ bool LowPassFilter<T>::update(const T & data_in, T & data_out)
   }
 
   // Filter
+<<<<<<< HEAD:include/control_toolbox/low_pass_filter.hpp
   data_out = b1_ * old_value + a1_ * filtered_old_value;
   filtered_old_value = data_out;
   old_value = data_in;
+=======
+  filtered_value_ = old_value_ * b1_ + filtered_old_value_ * a1_;
+  filtered_old_value_ = filtered_value_;
+
+  Traits::assign(data_out, filtered_value_);
+
+  // Keep the last finite input so a non-finite sample does not poison the next update.
+  if (Traits::is_finite(data_in))
+  {
+    Traits::assign(old_value_, data_in);
+  }
+
+  Traits::add_metadata(data_out, data_in);
+>>>>>>> 4d28794 (Keep the last finite input in LowPassFilter (#719)):control_toolbox/include/control_toolbox/low_pass_filter.hpp
 
   return true;
 }

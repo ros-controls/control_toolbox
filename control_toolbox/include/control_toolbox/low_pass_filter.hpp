@@ -256,9 +256,19 @@ bool LowPassFilter<T>::update(const T & data_in, T & data_out)
   }
 
   // Filter
+<<<<<<< HEAD
   data_out = b1_ * old_value + a1_ * filtered_old_value;
   filtered_old_value = data_out;
   if (std::isfinite(data_in))
+=======
+  filtered_value_ = old_value_ * b1_ + filtered_old_value_ * a1_;
+  filtered_old_value_ = filtered_value_;
+
+  Traits::assign(data_out, filtered_value_);
+
+  // Keep the last finite input so a non-finite sample does not poison the next update.
+  if (Traits::is_finite(data_in))
+>>>>>>> 4d28794 (Keep the last finite input in LowPassFilter (#719))
   {
     old_value = data_in;
   }

@@ -229,9 +229,9 @@ bool LowPassFilter<T>::update(const T & data_in, T & data_out)
   filtered_value_ = old_value_ * b1_ + filtered_old_value_ * a1_;
   filtered_old_value_ = filtered_value_;
 
-  Traits::assign(old_value_, data_in);
   Traits::assign(data_out, filtered_value_);
 
+  // Keep the last finite input so a non-finite sample does not poison the next update.
   if (Traits::is_finite(data_in))
   {
     Traits::assign(old_value_, data_in);

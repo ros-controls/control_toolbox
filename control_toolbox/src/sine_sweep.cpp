@@ -48,9 +48,6 @@ SineSweep::SineSweep()
 
 bool SineSweep::init(double start_freq, double end_freq, double duration, double amplitude)
 {
-  // The sweep coefficients contain log(end_freq / start_freq) and a division by the
-  // duration. Reject the parameters that make those expressions non-finite instead of
-  // returning true and silently producing a NaN command from update().
   if (
     !std::isfinite(start_freq) || !std::isfinite(end_freq) || !std::isfinite(duration) ||
     !std::isfinite(amplitude))
@@ -66,9 +63,6 @@ bool SineSweep::init(double start_freq, double end_freq, double duration, double
     return false;
   }
 
-  // Calculate the coefficients before writing any member, so a rejected call leaves a
-  // previously configured sweep untouched. The angular frequencies and both constants can
-  // overflow even when the parameters themselves are finite.
   const double start_angular_freq = 2.0 * M_PI * start_freq;
   const double end_angular_freq = 2.0 * M_PI * end_freq;
   if (!std::isfinite(start_angular_freq) || !std::isfinite(end_angular_freq))

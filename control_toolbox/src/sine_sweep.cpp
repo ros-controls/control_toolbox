@@ -28,8 +28,8 @@
 
 // Original version: Melonee Wise <mwise@willowgarage.com>
 
-#include <cmath>
 #include <math.h>
+#include <cmath>
 
 #include "control_toolbox/sine_sweep.hpp"
 
@@ -66,15 +66,35 @@ bool SineSweep::init(double start_freq, double end_freq, double duration, double
     return false;
   }
 
+  // Calculate the coefficients before writing any member, so a rejected call leaves a
+  // previously configured sweep untouched. The angular frequencies and both constants can
+  // overflow even when the parameters themselves are finite.
+  const double start_angular_freq = 2.0 * M_PI * start_freq;
+  const double end_angular_freq = 2.0 * M_PI * end_freq;
+  if (!std::isfinite(start_angular_freq) || !std::isfinite(end_angular_freq))
+  {
+    return false;
+  }
+
+  const double log_ratio = std::log(end_angular_freq / start_angular_freq);
+  if (!std::isfinite(log_ratio) || log_ratio <= 0.0)
+  {
+    return false;
+  }
+
+  const double k = (start_angular_freq * duration) / log_ratio;
+  const double l = duration / log_ratio;
+  if (!std::isfinite(k) || !std::isfinite(l) || l <= 0.0)
+  {
+    return false;
+  }
+
   amplitude_ = amplitude;
   duration_ = rclcpp::Duration::from_seconds(duration);
-  // calculate the angular frequencies
-  start_angular_freq_ = 2 * M_PI * start_freq;
-  end_angular_freq_ = 2 * M_PI * end_freq;
-
-  // calculate the constants
-  K_ = (start_angular_freq_ * duration) / log(end_angular_freq_ / start_angular_freq_);
-  L_ = (duration) / log(end_angular_freq_ / start_angular_freq_);
+  start_angular_freq_ = start_angular_freq;
+  end_angular_freq_ = end_angular_freq;
+  K_ = k;
+  L_ = l;
 
   // zero out the command
   cmd_ = 0.0;

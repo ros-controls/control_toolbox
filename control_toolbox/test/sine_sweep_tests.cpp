@@ -44,6 +44,17 @@ TEST(SineSweepTest, InitRejectsParametersWithNonFiniteCoefficients)
   EXPECT_FALSE(sweep.init(10.0, 1.0, 1.0, 1.0));
   EXPECT_FALSE(sweep.init(1.0, 10.0, -1.0, 1.0));
   EXPECT_FALSE(sweep.init(1.0, 10.0, 1.0, -1.0));
+
+  // Finite frequencies whose angular frequencies overflow the double range.
+  EXPECT_FALSE(sweep.init(1e308, 1.1e308, 1.0, 1.0));
+
+  // K overflows for a huge duration combined with a small frequency ratio.
+  EXPECT_FALSE(sweep.init(1.0, 2.0, 1e308, 1.0));
+
+  // A rejected call must leave a successfully initialized sweep usable.
+  ASSERT_TRUE(sweep.init(1.0, 10.0, 1.0, 1.0));
+  EXPECT_FALSE(sweep.init(1e308, 1.1e308, 1.0, 1.0));
+  EXPECT_TRUE(std::isfinite(sweep.update(rclcpp::Duration::from_seconds(0.1))));
 }
 
 TEST(SineSweepTest, ValidSweepProducesFiniteCommands)

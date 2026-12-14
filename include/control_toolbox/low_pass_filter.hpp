@@ -199,7 +199,11 @@ bool LowPassFilter<T>::update(const T & data_in, T & data_out)
   // Filter
   data_out = b1_ * old_value + a1_ * filtered_old_value;
   filtered_old_value = data_out;
-  old_value = data_in;
+  // Keep the last finite input so a non-finite sample does not poison the next update.
+  if (std::isfinite(data_in))
+  {
+    old_value = data_in;
+  }
 
   return true;
 }

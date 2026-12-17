@@ -186,9 +186,9 @@ double Pid::compute_command(double error, const double & dt_s)
     // don't update anything
     return cmd_;
   }
-  else if (dt_s < 0.0)
+  else if (!std::isfinite(dt_s) || dt_s < 0.0)
   {
-    throw std::invalid_argument("Pid is called with negative dt");
+    throw std::invalid_argument("Pid requires a finite, non-negative dt");
   }
 
   // don't reset controller but return NaN
@@ -242,9 +242,9 @@ double Pid::compute_command(double error, double error_dot, const double & dt_s)
     // Don't update anything
     return cmd_;
   }
-  else if (dt_s < 0.0)
+  else if (!std::isfinite(dt_s) || dt_s < 0.0)
   {
-    throw std::invalid_argument("Pid is called with negative dt");
+    throw std::invalid_argument("Pid requires a finite, non-negative dt");
   }
   // Get the gain parameters from the realtime box
   auto gains_opt = gains_box_.try_get();

@@ -802,6 +802,25 @@ TEST(CommandTest, conditionalIntegrationPIDTest)
   EXPECT_EQ(5.0, cmd);
 }
 
+TEST(CommandTest, nonFiniteTimeStep)
+{
+  AntiWindupStrategy antiwindup_strat;
+  antiwindup_strat.type = AntiWindupStrategy::NONE;
+  Pid pid(1.0, 1.0, 1.0, 5.0, -5.0, antiwindup_strat);
+
+  const auto cmd = pid.compute_command(0.5, 1.0);
+  for (const double dt :
+       {std::numeric_limits<double>::quiet_NaN(), std::numeric_limits<double>::infinity()})
+  {
+    EXPECT_THROW((void)pid.compute_command(2.0, dt), std::invalid_argument);
+    EXPECT_THROW((void)pid.compute_command(2.0, 0.0, dt), std::invalid_argument);
+    EXPECT_EQ(cmd, pid.get_current_cmd());
+  }
+
+  // The previous error and integral should still be 0.5 each.
+  EXPECT_EQ(2.0, pid.compute_command(1.0, 1.0));
+}
+
 TEST(CommandTest, timeArgumentTest)
 {
   RecordProperty("description", "Tests different dt argument type methods.");

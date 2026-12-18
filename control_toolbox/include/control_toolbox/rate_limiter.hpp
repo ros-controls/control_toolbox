@@ -171,9 +171,10 @@ void RateLimiter<T>::set_params(
   T min_first_derivative_pos, T max_first_derivative_neg, T min_second_derivative,
   T max_second_derivative)
 {
-  auto tmp_has_value_limits = has_value_limits_;
-  auto tmp_has_first_derivative_limits = has_first_derivative_limits_;
-  auto tmp_has_second_derivative_limits = has_second_derivative_limits_;
+  // derived from the new limits only, so a limit removed earlier can be set again
+  bool tmp_has_value_limits = true;
+  bool tmp_has_first_derivative_limits = true;
+  bool tmp_has_second_derivative_limits = true;
 
   if (std::isnan(max_value))
   {

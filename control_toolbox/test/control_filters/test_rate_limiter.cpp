@@ -103,6 +103,26 @@ TEST_F(FilterTest, TestRateLimiterCompute)
   EXPECT_THAT(out, ::testing::DoubleNear(in, 1e-6));
 }
 
+TEST_F(FilterTest, TestRateLimiterLimitSetAfterConfigure)
+{
+  std::shared_ptr<filters::FilterBase<double>> filter_ =
+    std::make_shared<control_filters::RateLimiter<double>>();
+
+  // configured without any limit
+  ASSERT_TRUE(filter_->configure(
+    "", "TestRateLimiterLimitSetAfterConfigure", node_->get_node_logging_interface(),
+    node_->get_node_parameters_interface()));
+
+  double in = 10.0, out;
+  ASSERT_NO_THROW(filter_->update(in, out));
+  EXPECT_THAT(out, ::testing::DoubleEq(in));
+
+  // add a value limit at runtime
+  node_->set_parameter(rclcpp::Parameter("max_value", 1.0));
+  ASSERT_NO_THROW(filter_->update(in, out));
+  EXPECT_THAT(out, ::testing::DoubleEq(1.0));
+}
+
 int main(int argc, char ** argv)
 {
   ::testing::InitGoogleMock(&argc, argv);

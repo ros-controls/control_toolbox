@@ -8,6 +8,7 @@ Pid/PidROS
 ***********************************************************
 * Added a saturation feature to PID output and two anti-windup techniques (back calculation and conditional integration) (`#298 <https://github.com/ros-controls/control_toolbox/pull/298>`_).
 * Added a constructor argument to ``PidROS`` to control if the PID state publisher is initially active or not. Can be changed during runtime by using  ``activate_state_publisher`` parameter. (`#431 <https://github.com/ros-controls/control_toolbox/pull/431>`_).
+* Added ``Pid::set_gains(..., std::string & error_msg)`` overloads and ``Sinusoid::string()`` to replace direct ``std::cout``/``std::cerr`` output with caller-controlled and ROS logging in ``PidROS``.
 
 Filters
 ***********************************************************

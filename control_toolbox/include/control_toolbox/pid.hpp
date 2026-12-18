@@ -135,7 +135,13 @@ public:
     }
   }
 
-  void print() const { std::cout << string() << std::endl; }
+  /**
+   * \deprecated Use string() instead and log with your preferred logger.
+   */
+  [[deprecated("Use string() instead and log with your preferred logger.")]] void print() const
+  {
+    std::cout << string() << std::endl;
+  }
 
   std::string string() const
   {
@@ -317,7 +323,13 @@ public:
       return true;
     }
 
-    void print() const { std::cout << string() << std::endl; }
+    /**
+     * \deprecated Use string() instead and log with your preferred logger.
+     */
+    [[deprecated("Use string() instead and log with your preferred logger.")]] void print() const
+    {
+      std::cout << string() << std::endl;
+    }
 
     std::string string() const
     {
@@ -456,6 +468,24 @@ public:
     const AntiWindupStrategy & antiwindup_strat);
 
   /*!
+   * \brief Set PID gains for the controller and return any validation error message.
+   *
+   * \param p The proportional gain.
+   * \param i The integral gain.
+   * \param d The derivative gain.
+   * \param u_max Upper output clamp.
+   * \param u_min Lower output clamp.
+   * \param antiwindup_strat Specifies the anti-windup strategy.
+   * \param error_msg Output string populated with the validation error if returning false.
+   * \return True if all parameters are successfully set, False otherwise.
+   *
+   * \note This method is not RT safe
+   */
+  bool set_gains(
+    double p, double i, double d, double u_max, double u_min,
+    const AntiWindupStrategy & antiwindup_strat, std::string & error_msg);
+
+  /*!
    * \brief Set PID gains for the controller.
    * \param gains A struct of the PID gain values.
    * \return True if all parameters are successfully set, False otherwise.
@@ -464,6 +494,16 @@ public:
    * \note This method is not RT safe.
    */
   bool set_gains(const Gains & gains);
+
+  /*!
+   * \brief Set PID gains for the controller and return any validation error message.
+   * \param gains A struct of the PID gain values.
+   * \param error_msg Output string populated with the validation error if returning false.
+   * \return True if all parameters are successfully set, False otherwise.
+   *
+   * \note This method is not RT safe.
+   */
+  bool set_gains(const Gains & gains, std::string & error_msg);
 
   /*!
    * \brief Set the PID error and compute the PID command with nonuniform time

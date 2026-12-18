@@ -30,6 +30,9 @@
 
 #include <cmath>
 #include <iostream>
+#include <string>
+
+#include "fmt/format.h"
 
 #include "control_toolbox/sinusoid.hpp"
 
@@ -56,10 +59,12 @@ double Sinusoid::update(double time, double & qd, double & qdd)
   return q;
 }
 
-void Sinusoid::debug()
+std::string Sinusoid::string() const
 {
-  std::cout << "offset=" << offset_ << " amplitude=" << amplitude_ << " phase=" << phase_
-            << " frequency=" << frequency_ << std::endl;
+  return fmt::format(
+    "offset={} amplitude={} phase={} frequency={}", offset_, amplitude_, phase_, frequency_);
 }
+
+void Sinusoid::debug() { std::cout << string() << std::endl; }
 
 }  // namespace control_toolbox

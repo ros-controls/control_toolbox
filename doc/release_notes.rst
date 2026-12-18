@@ -13,3 +13,7 @@ Filters
 ***********************************************************
 * Added a templated ``control_toolbox::ExponentialFilter`` class, which is now used by ``control_filters::ExponentialFilter``. ``filters::exponentialSmoothing()`` is now a template, too. (`#493 <https://github.com/ros-controls/control_toolbox/pull/493>`_).
 * Added a ``LowPassFilter::configure(initial_state)`` overload to start the filter from a given state instead of from the first input. (`#657 <https://github.com/ros-controls/control_toolbox/pull/657>`_).
+
+SineSweep
+***********************************************************
+* ``SineSweep::init()`` returns ``false`` for non-finite parameters, a non-positive start frequency, a start frequency that is not below the end frequency and a non-positive duration instead of silently producing a NaN command.

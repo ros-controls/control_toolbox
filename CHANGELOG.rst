@@ -2,6 +2,12 @@
 Changelog for package control_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Keep the last finite input in LowPassFilter (backport `#719 <https://github.com/ros-controls/control_toolbox/issues/719>`_) (`#720 <https://github.com/ros-controls/control_toolbox/issues/720>`_)
+* Install libboost-devel instead of boost with python support (`#667 <https://github.com/ros-controls/control_toolbox/issues/667>`_) (`#668 <https://github.com/ros-controls/control_toolbox/issues/668>`_)
+* Contributors: mergify[bot]
+
 3.7.1 (2026-08-12)
 ------------------
 * Fix testcase for invalid value at node initialization (backport `#615 <https://github.com/ros-controls/control_toolbox/issues/615>`_) (`#630 <https://github.com/ros-controls/control_toolbox/issues/630>`_)

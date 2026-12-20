@@ -73,6 +73,7 @@ public:
    * \param end_freq  End frequency of the sweep, \f$\omega_2\f$.
    * \param duration  The duration of the sweep, \f$T\f$.
    * \param amplitude The amplitude of the sweep, \f$A\f$.
+   * \return true if the parameters describe a valid sweep, false otherwise.
    */
   bool init(double start_freq, double end_freq, double duration, double amplitude);
 

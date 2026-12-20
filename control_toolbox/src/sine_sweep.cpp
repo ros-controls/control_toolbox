@@ -29,6 +29,7 @@
 // Original version: Melonee Wise <mwise@willowgarage.com>
 
 #include <math.h>
+#include <cmath>
 
 #include "control_toolbox/sine_sweep.hpp"
 
@@ -47,24 +48,49 @@ SineSweep::SineSweep()
 
 bool SineSweep::init(double start_freq, double end_freq, double duration, double amplitude)
 {
-  if (start_freq > end_freq)
+  if (
+    !std::isfinite(start_freq) || !std::isfinite(end_freq) || !std::isfinite(duration) ||
+    !std::isfinite(amplitude))
   {
     return false;
   }
-  if (duration < 0 || amplitude < 0)
+  if (start_freq <= 0.0 || start_freq >= end_freq)
+  {
+    return false;
+  }
+  if (duration <= 0.0 || amplitude < 0.0)
+  {
+    return false;
+  }
+
+  const double start_angular_freq = 2.0 * M_PI * start_freq;
+  const double end_angular_freq = 2.0 * M_PI * end_freq;
+  if (!std::isfinite(start_angular_freq) || !std::isfinite(end_angular_freq))
+  {
+    return false;
+  }
+
+  const double log_ratio = std::log(end_angular_freq / start_angular_freq);
+  if (!std::isfinite(log_ratio) || log_ratio <= 0.0)
+  {
+    return false;
+  }
+
+  const double k = (start_angular_freq * duration) / log_ratio;
+  const double l = duration / log_ratio;
+  if (
+    !std::isfinite(k) || !std::isfinite(l) || l <= 0.0 ||
+    !std::isfinite(k * (std::exp(duration / l) - 1.0)))
   {
     return false;
   }
 
   amplitude_ = amplitude;
   duration_ = rclcpp::Duration::from_seconds(duration);
-  // calculate the angular frequencies
-  start_angular_freq_ = 2 * M_PI * start_freq;
-  end_angular_freq_ = 2 * M_PI * end_freq;
-
-  // calculate the constants
-  K_ = (start_angular_freq_ * duration) / log(end_angular_freq_ / start_angular_freq_);
-  L_ = (duration) / log(end_angular_freq_ / start_angular_freq_);
+  start_angular_freq_ = start_angular_freq;
+  end_angular_freq_ = end_angular_freq;
+  K_ = k;
+  L_ = l;
 
   // zero out the command
   cmd_ = 0.0;

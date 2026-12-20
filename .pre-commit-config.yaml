@@ -114,7 +114,8 @@ repos:
         args: [
           '--max-line-length=100',
           '--ignore=D001',
-          '--ignore-path=doc/index.rst' # D000 fails
+          '--ignore-path=doc/index.rst', # D000 fails
+          '--ignore-path=control_toolbox/doc/index.rst' # D000 fails
           ]
         exclude: CHANGELOG\.rst$
 

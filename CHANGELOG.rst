@@ -2,8 +2,8 @@
 Changelog for package control_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+3.7.2 (2026-12-20)
+------------------
 * Keep the last finite input in LowPassFilter (backport `#719 <https://github.com/ros-controls/control_toolbox/issues/719>`_) (`#720 <https://github.com/ros-controls/control_toolbox/issues/720>`_)
 * Install libboost-devel instead of boost with python support (`#667 <https://github.com/ros-controls/control_toolbox/issues/667>`_) (`#668 <https://github.com/ros-controls/control_toolbox/issues/668>`_)
 * Contributors: mergify[bot]

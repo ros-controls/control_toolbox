@@ -12,3 +12,7 @@ Pid/PidROS
 ***********************************************************
 * Added a saturation feature to PID output and two anti-windup techniques (back calculation and conditional integration) (`#298 <https://github.com/ros-controls/control_toolbox/pull/298>`_).
 * Added a constructor argument to ``PidROS`` to control if the PID state publisher is initially active or not. Can be changed during runtime by using  ``activate_state_publisher`` parameter. (`#431 <https://github.com/ros-controls/control_toolbox/pull/431>`_).
+
+SineSweep
+***********************************************************
+* ``SineSweep::init()`` returns ``false`` for non-finite parameters, a non-positive start frequency, a start frequency that is not below the end frequency and a non-positive duration instead of silently producing a NaN command.

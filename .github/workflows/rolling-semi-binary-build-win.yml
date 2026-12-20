@@ -13,6 +13,7 @@ on:
       - '**.cpp'
       - '**.py'
       - '**.yaml'
+      - '!.pre-commit-config.yaml'
       - '.github/workflows/rolling-semi-binary-build-win.yml'
       - '**/package.xml'
       - '**/CMakeLists.txt'
@@ -20,9 +21,11 @@ on:
   push: *event
 
 concurrency:
-  # cancel previous runs of the same workflow, except for pushes on given branches branch
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/heads') }}
+  # PR runs share a group per PR, so a new push cancels the superseded run.
+  # All other runs (push, schedule, manual) get a unique group: a group holds only one
+  # pending run, so sharing one would silently drop queued branch/scheduled runs.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   binary-windows:
@@ -30,4 +33,9 @@ jobs:
     with:
       ros_distro: rolling
       ref_for_scheduled_build: master
-      pixi_dependencies: typeguard jinja2 libboost-devel compilers cpp-expected
+
+  binary-windows-lyrical:
+    uses: ros-controls/ros2_control_ci/.github/workflows/reusable-ros-tooling-win-build.yml@master
+    with:
+      ros_distro: lyrical
+      ref_for_scheduled_build: master

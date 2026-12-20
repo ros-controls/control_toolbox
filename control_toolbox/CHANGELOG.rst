@@ -2,6 +2,18 @@
 Changelog for package control_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Let RateLimiter::set_params enable a limit that was unset (`#701 <https://github.com/ros-controls/control_toolbox/issues/701>`_)
+* Fix RateLimiter default for max_first_derivative_neg (`#671 <https://github.com/ros-controls/control_toolbox/issues/671>`_)
+* Reject invalid parameters in SineSweep::init (`#718 <https://github.com/ros-controls/control_toolbox/issues/718>`_)
+* Reject non-finite time steps before updating PID state (`#722 <https://github.com/ros-controls/control_toolbox/issues/722>`_)
+* Move user docs into the package doc folder (`#723 <https://github.com/ros-controls/control_toolbox/issues/723>`_)
+* Keep the last finite input in LowPassFilter (`#719 <https://github.com/ros-controls/control_toolbox/issues/719>`_)
+* Initialize the wrench filter state with NaN explicitly (`#693 <https://github.com/ros-controls/control_toolbox/issues/693>`_)
+* Refactor PidRos to use updated RTpublisher API (`#673 <https://github.com/ros-controls/control_toolbox/issues/673>`_)
+* Contributors: Armaandeep Singh, Christoph Fröhlich, Drag0nM, KR Ravindra, Rahul Seervi
+
 6.5.0 (2026-11-01)
 ------------------
 * Add configure() overload to set the initial LPF state (`#657 <https://github.com/ros-controls/control_toolbox/issues/657>`_)

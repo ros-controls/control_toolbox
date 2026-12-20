@@ -78,7 +78,9 @@ bool SineSweep::init(double start_freq, double end_freq, double duration, double
 
   const double k = (start_angular_freq * duration) / log_ratio;
   const double l = duration / log_ratio;
-  if (!std::isfinite(k) || !std::isfinite(l) || l <= 0.0)
+  if (
+    !std::isfinite(k) || !std::isfinite(l) || l <= 0.0 ||
+    !std::isfinite(k * (std::exp(duration / l) - 1.0)))
   {
     return false;
   }

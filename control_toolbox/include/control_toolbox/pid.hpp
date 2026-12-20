@@ -731,12 +731,8 @@ public:
    * and the timestep \c dt_s.
    *
    * \param error  Error since last call (error = target - state)
-<<<<<<< HEAD
-   * \param dt_s Change in time since last call in seconds
-=======
    * \param dt_s Change in time since last call in seconds.
    * \throws std::invalid_argument if dt_s is negative or non-finite.
->>>>>>> 10bb07d (Reject non-finite time steps before updating PID state (#722))
    *
    * \returns PID command
    */

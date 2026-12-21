@@ -2,8 +2,8 @@
 Changelog for package control_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+4.12.0 (2026-12-21)
+-------------------
 * Let RateLimiter::set_params enable a limit that was unset (`#701 <https://github.com/ros-controls/control_toolbox/issues/701>`_) (`#730 <https://github.com/ros-controls/control_toolbox/issues/730>`_)
 * Fix RateLimiter default for max_first_derivative_neg (`#671 <https://github.com/ros-controls/control_toolbox/issues/671>`_) (`#729 <https://github.com/ros-controls/control_toolbox/issues/729>`_)
 * Reject invalid parameters in SineSweep::init (backport `#718 <https://github.com/ros-controls/control_toolbox/issues/718>`_) (`#728 <https://github.com/ros-controls/control_toolbox/issues/728>`_)

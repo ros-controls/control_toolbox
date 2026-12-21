@@ -2,6 +2,15 @@
 Changelog for package control_toolbox
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Let RateLimiter::set_params enable a limit that was unset (`#701 <https://github.com/ros-controls/control_toolbox/issues/701>`_) (`#730 <https://github.com/ros-controls/control_toolbox/issues/730>`_)
+* Fix RateLimiter default for max_first_derivative_neg (`#671 <https://github.com/ros-controls/control_toolbox/issues/671>`_) (`#729 <https://github.com/ros-controls/control_toolbox/issues/729>`_)
+* Reject invalid parameters in SineSweep::init (backport `#718 <https://github.com/ros-controls/control_toolbox/issues/718>`_) (`#728 <https://github.com/ros-controls/control_toolbox/issues/728>`_)
+* Reject non-finite time steps before updating PID state (backport `#722 <https://github.com/ros-controls/control_toolbox/issues/722>`_) (`#726 <https://github.com/ros-controls/control_toolbox/issues/726>`_)
+* Move user docs into the package doc folder (`#723 <https://github.com/ros-controls/control_toolbox/issues/723>`_) (`#724 <https://github.com/ros-controls/control_toolbox/issues/724>`_)
+* Contributors: mergify[bot]
+
 4.11.1 (2026-08-12)
 -------------------
 * Fix race condition with tf buffer (`#654 <https://github.com/ros-controls/control_toolbox/issues/654>`_) (`#655 <https://github.com/ros-controls/control_toolbox/issues/655>`_)

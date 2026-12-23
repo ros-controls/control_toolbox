@@ -51,4 +51,27 @@
         </description>
       </class>
     </library>
+    <library path="lead_lag_filter">
+      <class name="control_filters/LeadLagFilterDouble"
+             type="control_filters::LeadLagFilter&lt;double&gt;"
+             base_class_type="filters::FilterBase&lt;double&gt;">
+        <description>
+          This is a first-order lead-lag compensator filter working with a double value.
+        </description>
+      </class>
+      <class name="control_filters/LeadLagFilterVectorDouble"
+             type="control_filters::LeadLagFilter&lt;std::vector&lt;double&gt;&gt;"
+             base_class_type="filters::FilterBase&lt;std::vector&lt;double&gt;&gt;">
+        <description>
+          This is a first-order lead-lag compensator filter working with a std::vector double value.
+        </description>
+      </class>
+      <class name="control_filters/LeadLagFilterWrench"
+             type="control_filters::LeadLagFilter&lt;geometry_msgs::msg::WrenchStamped&gt;"
+             base_class_type="filters::FilterBase&lt;geometry_msgs::msg::WrenchStamped&gt;">
+        <description>
+          This is a first-order lead-lag compensator filter working with geometry_msgs::WrenchStamped.
+        </description>
+      </class>
+    </library>
 </class_libraries>

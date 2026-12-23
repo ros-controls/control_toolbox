@@ -1,0 +1,40 @@
+TestLeadLagFilterAllParameters:
+  ros__parameters:
+    sampling_interval: 0.01
+    gain: 2.0
+    w_z: 5.0
+    w_p: 20.0
+
+TestLeadLagFilterMissingParameter:
+  ros__parameters:
+    gain: 2.0
+    w_z: 5.0
+    w_p: 20.0
+
+TestLeadLagFilterInvalidThenFixedParameter:
+  ros__parameters:
+    sampling_interval: 0.0
+    gain: 2.0
+    w_z: 5.0
+    w_p: 20.0
+
+TestLeadLagFilterComputation:
+  ros__parameters:
+    sampling_interval: 0.02
+    gain: 2.0
+    w_z: 5.0
+    w_p: 20.0
+
+TestLeadLagWrenchFilterComputation:
+  ros__parameters:
+    sampling_interval: 0.02
+    gain: 1.5
+    w_z: 4.0
+    w_p: 16.0
+
+TestLeadLagVectorDoubleFilterComputation:
+  ros__parameters:
+    sampling_interval: 0.02
+    gain: 2.0
+    w_z: 5.0
+    w_p: 20.0

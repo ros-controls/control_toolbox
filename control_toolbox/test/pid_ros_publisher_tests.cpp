@@ -52,9 +52,9 @@ TEST(PidPublisherTest, PublishTest)
   pid_ros.initialize_from_args(1.0, 1.0, 1.0, 5.0, -5.0, antiwindup_strat, false);
 
   bool callback_called = false;
-  control_msgs::msg::PidState::SharedPtr last_state_msg;
+  control_msgs::msg::PidState::ConstSharedPtr last_state_msg;
 
-  auto state_callback = [&](const control_msgs::msg::PidState::SharedPtr msg)
+  auto state_callback = [&](const control_msgs::msg::PidState::ConstSharedPtr msg)
   {
     callback_called = true;
     last_state_msg = msg;
@@ -97,9 +97,9 @@ TEST(PidPublisherTest, PublishTest_start_deactivated)
   pid_ros.initialize_from_args(1.0, 1.0, 1.0, 5.0, -5.0, antiwindup_strat, false);
 
   bool callback_called = false;
-  control_msgs::msg::PidState::SharedPtr last_state_msg;
+  control_msgs::msg::PidState::ConstSharedPtr last_state_msg;
 
-  auto state_callback = [&](const control_msgs::msg::PidState::SharedPtr msg)
+  auto state_callback = [&](const control_msgs::msg::PidState::ConstSharedPtr msg)
   {
     callback_called = true;
     last_state_msg = msg;
@@ -174,9 +174,9 @@ TEST(PidPublisherTest, PublishTest_prefix)
   pid_ros.initialize_from_args(1.0, 1.0, 1.0, 5.0, -5.0, antiwindup_strat, false);
 
   bool callback_called = false;
-  control_msgs::msg::PidState::SharedPtr last_state_msg;
+  control_msgs::msg::PidState::ConstSharedPtr last_state_msg;
 
-  auto state_callback = [&](const control_msgs::msg::PidState::SharedPtr msg)
+  auto state_callback = [&](const control_msgs::msg::PidState::ConstSharedPtr msg)
   {
     callback_called = true;
     last_state_msg = msg;
@@ -219,9 +219,9 @@ TEST(PidPublisherTest, PublishTest_local_prefix)
   pid_ros.initialize_from_args(1.0, 1.0, 1.0, 5.0, -5.0, antiwindup_strat, false);
 
   bool callback_called = false;
-  control_msgs::msg::PidState::SharedPtr last_state_msg;
+  control_msgs::msg::PidState::ConstSharedPtr last_state_msg;
 
-  auto state_callback = [&](const control_msgs::msg::PidState::SharedPtr msg)
+  auto state_callback = [&](const control_msgs::msg::PidState::ConstSharedPtr msg)
   {
     callback_called = true;
     last_state_msg = msg;
@@ -264,11 +264,11 @@ TEST(PidPublisherTest, ComputeCommandWithErrorDotPublishesAndMatchesOutput)
     pid_ros.initialize_from_args(1.0, 0.0, 1.0, U_MAX, U_MIN, anti, /*save_i_term=*/false));
 
   bool callback_called = false;
-  control_msgs::msg::PidState::SharedPtr last_state_msg;
+  control_msgs::msg::PidState::ConstSharedPtr last_state_msg;
 
   auto state_sub = node->create_subscription<control_msgs::msg::PidState>(
     "/pid_state", rclcpp::SensorDataQoS(),
-    [&](const control_msgs::msg::PidState::SharedPtr msg)
+    [&](const control_msgs::msg::PidState::ConstSharedPtr msg)
     {
       callback_called = true;
       last_state_msg = msg;
@@ -324,9 +324,9 @@ TEST(PidPublisherTest, PublishTestLifecycle)
   pid_ros.initialize_from_args(1.0, 1.0, 1.0, 5.0, -5.0, antiwindup_strat, false);
 
   bool callback_called = false;
-  control_msgs::msg::PidState::SharedPtr last_state_msg;
+  control_msgs::msg::PidState::ConstSharedPtr last_state_msg;
 
-  auto state_callback = [&](const control_msgs::msg::PidState::SharedPtr msg)
+  auto state_callback = [&](const control_msgs::msg::PidState::ConstSharedPtr msg)
   {
     callback_called = true;
     last_state_msg = msg;

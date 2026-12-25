@@ -1,0 +1,26 @@
+lead_lag_filter:
+  sampling_interval: {
+    type: double,
+    description: "Sampling interval in seconds",
+    validation: {
+      gt<>: [0.0]
+    },
+  }
+  gain: {
+    type: double,
+    description: "DC gain of the lead-lag compensator",
+  }
+  w_z: {
+    type: double,
+    description: "Zero corner frequency in rad/s",
+    validation: {
+      gt<>: [0.0]
+    },
+  }
+  w_p: {
+    type: double,
+    description: "Pole corner frequency in rad/s",
+    validation: {
+      gt<>: [0.0]
+    },
+  }

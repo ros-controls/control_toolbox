@@ -158,6 +158,23 @@ target_link_libraries(exponential_filter PUBLIC
   ${CONTROL_FILTERS_INCLUDE_TARGETS}
 )
 
+generate_parameter_library(
+  lead_lag_filter_parameters
+  src/control_filters/lead_lag_filter_parameters.yaml
+)
+
+add_library(lead_lag_filter SHARED
+  src/control_filters/lead_lag_filter.cpp
+)
+target_include_directories(lead_lag_filter PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include/control_toolbox>
+)
+target_link_libraries(lead_lag_filter PUBLIC
+  lead_lag_filter_parameters
+  ${CONTROL_FILTERS_INCLUDE_TARGETS}
+)
+
 # Install pluginlib xml
 pluginlib_export_plugin_description_file(filters control_filters.xml)
 
@@ -179,6 +196,9 @@ if(BUILD_TESTING)
 
   ament_add_gmock(low_pass_filter_tests test/low_pass_filter_tests.cpp)
   target_link_libraries(low_pass_filter_tests control_toolbox Eigen3::Eigen ${geometry_msgs_TARGETS})
+
+  ament_add_gmock(lead_lag_filter_tests test/lead_lag_filter_tests.cpp)
+  target_link_libraries(lead_lag_filter_tests control_toolbox Eigen3::Eigen ${geometry_msgs_TARGETS})
 
   ament_add_gmock(pid_ros_parameters_tests test/pid_ros_parameters_tests.cpp)
   target_link_libraries(pid_ros_parameters_tests control_toolbox)
@@ -233,6 +253,16 @@ if(BUILD_TESTING)
 
   ament_add_gmock(test_load_rate_limiter test/control_filters/test_load_rate_limiter.cpp)
   target_link_libraries(test_load_rate_limiter rate_limiter rate_limiter_parameters ${CONTROL_FILTERS_INCLUDE_TARGETS})
+
+  # lead_lag_filter
+  add_rostest_with_parameters_gmock(test_lead_lag_filter test/control_filters/test_lead_lag_filter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/test/control_filters/test_lead_lag_filter_parameters.yaml
+  )
+  target_link_libraries(test_lead_lag_filter lead_lag_filter lead_lag_filter_parameters ${CONTROL_FILTERS_INCLUDE_TARGETS})
+  set_tests_properties(test_lead_lag_filter PROPERTIES TIMEOUT 2)
+
+  ament_add_gmock(test_load_lead_lag_filter test/control_filters/test_load_lead_lag_filter.cpp)
+  target_link_libraries(test_load_lead_lag_filter lead_lag_filter lead_lag_filter_parameters ${CONTROL_FILTERS_INCLUDE_TARGETS})
 endif()
 
 # Install
@@ -244,6 +274,7 @@ install(TARGETS control_toolbox
   low_pass_filter low_pass_filter_parameters
   rate_limiter rate_limiter_parameters
   exponential_filter exponential_filter_parameters gravity_compensation gravity_compensation_filter_parameters
+  lead_lag_filter lead_lag_filter_parameters
   EXPORT export_control_toolbox
   ARCHIVE DESTINATION lib
   LIBRARY DESTINATION lib

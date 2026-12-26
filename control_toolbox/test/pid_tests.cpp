@@ -838,6 +838,39 @@ TEST(CommandTest, backCalculationPIDTest)
   EXPECT_EQ(4.0, cmd);
 }
 
+TEST(CommandTest, backCalculationIntegralOnlyTest)
+{
+  RecordProperty(
+    "description",
+    "This test checks that an integral-only controller with back calculation and the default "
+    "tracking time constant integrates, stops winding up at the limits and recovers from them.");
+
+  AntiWindupStrategy antiwindup_strat;
+  antiwindup_strat.type = AntiWindupStrategy::BACK_CALCULATION;
+  antiwindup_strat.tracking_time_constant = 0.0;  // Set to 0.0 to use the default value
+  Pid pid(0.0, 1.0, 0.0, 1.0, -1.0, antiwindup_strat);
+
+  // Not saturated: plain integration, i_term = 0.25, 0.5, 0.75, 1.0
+  EXPECT_DOUBLE_EQ(0.0, pid.compute_command(0.5, 0.5));
+  EXPECT_DOUBLE_EQ(0.25, pid.compute_command(0.5, 0.5));
+  EXPECT_DOUBLE_EQ(0.5, pid.compute_command(0.5, 0.5));
+  EXPECT_DOUBLE_EQ(0.75, pid.compute_command(0.5, 0.5));
+
+  // Saturated: i_term stays one integration step above the limit
+  double pe, ie, de;
+  for (int i = 0; i < 10; ++i)
+  {
+    EXPECT_DOUBLE_EQ(1.0, pid.compute_command(0.5, 0.5));
+    pid.get_current_pid_errors(pe, ie, de);
+    EXPECT_DOUBLE_EQ(1.25, ie);
+  }
+
+  // The error changes sign: the command leaves the limit in the next step
+  EXPECT_DOUBLE_EQ(1.0, pid.compute_command(-0.5, 0.5));
+  EXPECT_DOUBLE_EQ(0.75, pid.compute_command(-0.5, 0.5));
+  EXPECT_DOUBLE_EQ(0.5, pid.compute_command(-0.5, 0.5));
+}
+
 TEST(CommandTest, conditionalIntegrationPIDTest)
 {
   RecordProperty(

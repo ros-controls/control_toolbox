@@ -418,8 +418,11 @@ double Pid::compute_command(double error, double error_dot, const double & dt_s)
       gains_.antiwindup_strat_.type == AntiWindupStrategy::BACK_CALCULATION &&
       !is_zero(gains_.i_gain_))
     {
-      i_term_ += dt_s * (gains_.i_gain_ * error +
-                         1 / gains_.antiwindup_strat_.tracking_time_constant * (cmd_ - cmd_unsat_));
+      // The default time constant is zero without p and d gains: track within one time step then
+      const double tracking_time_constant = is_zero(gains_.antiwindup_strat_.tracking_time_constant)
+                                              ? dt_s
+                                              : gains_.antiwindup_strat_.tracking_time_constant;
+      i_term_ += dt_s * (gains_.i_gain_ * error + 1 / tracking_time_constant * (cmd_ - cmd_unsat_));
     }
     else if (gains_.antiwindup_strat_.type == AntiWindupStrategy::CONDITIONAL_INTEGRATION)
     {

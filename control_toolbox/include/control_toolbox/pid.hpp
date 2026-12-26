@@ -218,7 +218,8 @@ inline bool is_zero(T value, T tolerance = std::numeric_limits<T>::epsilon())
   \param tracking\_time\_constant   Tracking time constant for BACK_CALCULATION anti-windup.
                                    If zero, a default is chosen based on gains:
                                    - \f$ \sqrt{d\_gain / i\_gain} \f$ if \c d\_gain ≠ 0
-                                   - \f$ p\_gain / i\_gain \f$ otherwise.
+                                   - \f$ p\_gain / i\_gain \f$ if only \c p\_gain ≠ 0
+                                   - the time step \f$ dt \f$ otherwise.
   \param antiwindup\_strat          Anti-windup strategy:
                                    - NONE: no anti-windup (integral always accumulates).
                                    - BACK_CALCULATION: adjusts \c i\_term based on difference between saturated

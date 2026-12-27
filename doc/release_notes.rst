@@ -9,6 +9,7 @@ Pid/PidROS
 * Added a saturation feature to PID output and two anti-windup techniques (back calculation and conditional integration) (`#298 <https://github.com/ros-controls/control_toolbox/pull/298>`_).
 * Added a constructor argument to ``PidROS`` to control if the PID state publisher is initially active or not. Can be changed during runtime by using  ``activate_state_publisher`` parameter. (`#431 <https://github.com/ros-controls/control_toolbox/pull/431>`_).
 * An integral-only ``Pid`` with the ``back_calculation`` anti-windup strategy and the default ``tracking_time_constant`` no longer returns NaN.
+* ``PidROS`` applies changes of the ``antiwindup_strategy`` parameter during runtime, and rejects a strategy that is unknown or not valid with the current parameters.
 
 Filters
 ***********************************************************

@@ -421,6 +421,7 @@ void PidROS::set_parameter_event_callback()
 
     Pid::Gains gains = pid_.get_gains();
     bool changed = false;
+    bool antiwindup_strategy_changed = false;
     // The saturation parameter is special, it can change the u_min and u_max parameters
     // so we need to check it first and then proceed with the loop, as if we update only one
     // parameter, we need to keep this logic up-to-date. So, do not move it inside the loop
@@ -525,6 +526,12 @@ void PidROS::set_parameter_event_callback()
           gains.antiwindup_strat_.error_deadband = parameter.get_value<double>();
           changed = true;
         }
+        else if (param_name == param_prefix_ + "antiwindup_strategy")
+        {
+          gains.antiwindup_strat_.set_type(parameter.get_value<std::string>());
+          changed = true;
+          antiwindup_strategy_changed = true;
+        }
         else if (param_name == param_prefix_ + "activate_state_publisher")
         {
           if (parameter.get_value<bool>())
@@ -546,11 +553,22 @@ void PidROS::set_parameter_event_callback()
       {
         RCLCPP_INFO_STREAM(node_logging_->get_logger(), "Please use the right type: " << e.what());
       }
+      catch (const std::invalid_argument & e)
+      {
+        // unknown antiwindup strategy
+        result.successful = false;
+        result.reason = e.what();
+        return result;
+      }
     }
 
-    if (changed)
+    if (changed && !pid_.set_gains(gains) && antiwindup_strategy_changed)
     {
-      pid_.set_gains(gains);
+      // Reject the change, otherwise the parameter would name a strategy that is not in use
+      std::string error_msg = "";
+      gains.validate(error_msg);
+      result.successful = false;
+      result.reason = error_msg;
     }
 
     return result;

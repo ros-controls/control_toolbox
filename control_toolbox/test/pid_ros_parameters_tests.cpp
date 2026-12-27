@@ -432,6 +432,54 @@ TEST(PidParametersTest, SetBadParametersTest)
   ASSERT_EQ(updated_gains.antiwindup_strat_, AntiWindupStrategy::NONE);
 }
 
+TEST(PidParametersTest, SetAntiwindupStrategyTest)
+{
+  rclcpp::Node::SharedPtr node = std::make_shared<rclcpp::Node>("pid_parameters_test");
+  TestablePidROS pid(node);
+
+  AntiWindupStrategy antiwindup_strat;
+  antiwindup_strat.type = AntiWindupStrategy::NONE;
+  antiwindup_strat.tracking_time_constant = 4.0;
+  ASSERT_TRUE(pid.initialize_from_args(1.0, 2.0, 3.0, 10.0, -10.0, antiwindup_strat, false));
+
+  const auto set_strategy = [&node](const std::string & strategy)
+  { return node->set_parameter(rclcpp::Parameter("antiwindup_strategy", strategy)); };
+  const auto get_strategy = [&node]()
+  { return node->get_parameter("antiwindup_strategy").as_string(); };
+
+  for (const std::string strategy : {"back_calculation", "conditional_integration", "none"})
+  {
+    EXPECT_TRUE(set_strategy(strategy).successful);
+    EXPECT_EQ(pid.get_gains().antiwindup_strat_.to_string(), strategy);
+    EXPECT_EQ(get_strategy(), strategy);
+  }
+
+  // an unknown strategy is rejected
+  rcl_interfaces::msg::SetParametersResult set_result;
+  ASSERT_NO_THROW(set_result = set_strategy("unknown"));
+  EXPECT_FALSE(set_result.successful);
+  EXPECT_FALSE(set_result.reason.empty());
+  EXPECT_EQ(pid.get_gains().antiwindup_strat_, AntiWindupStrategy::NONE);
+  EXPECT_EQ(get_strategy(), "none");
+
+  // so is back_calculation without a valid tracking time constant
+  node->set_parameter(
+    rclcpp::Parameter("tracking_time_constant", std::numeric_limits<double>::quiet_NaN()));
+  set_result = set_strategy("back_calculation");
+  EXPECT_FALSE(set_result.successful);
+  EXPECT_FALSE(set_result.reason.empty());
+  EXPECT_EQ(pid.get_gains().antiwindup_strat_, AntiWindupStrategy::NONE);
+  EXPECT_EQ(get_strategy(), "none");
+
+  // both can be set together
+  set_result = node->set_parameters_atomically(
+    {rclcpp::Parameter("antiwindup_strategy", "back_calculation"),
+     rclcpp::Parameter("tracking_time_constant", 4.0)});
+  EXPECT_TRUE(set_result.successful);
+  EXPECT_EQ(pid.get_gains().antiwindup_strat_, AntiWindupStrategy::BACK_CALCULATION);
+  EXPECT_EQ(pid.get_gains().antiwindup_strat_.tracking_time_constant, 4.0);
+}
+
 TEST(PidParametersTest, GetParametersTest)
 {
   {

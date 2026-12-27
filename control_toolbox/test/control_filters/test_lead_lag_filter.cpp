@@ -14,6 +14,8 @@
 
 #include "test_filter_util.hpp"
 
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -53,14 +55,26 @@ TEST_F(FilterTest, TestLeadLagFilterInvalidThenFixedParameter)
   std::shared_ptr<filters::FilterBase<double>> filter =
     std::make_shared<control_filters::LeadLagFilter<double>>();
 
+  // Rejects invalid sampling_interval: 0.0 from YAML and rejects non-finite gain once configured
   ASSERT_FALSE(filter->configure(
     "", "TestLeadLagFilter", node_->get_node_logging_interface(),
     node_->get_node_parameters_interface()));
 
-  node_->set_parameter(rclcpp::Parameter("sampling_interval", 0.02));
-  ASSERT_TRUE(filter->configure(
-    "", "TestLeadLagFilter", node_->get_node_logging_interface(),
-    node_->get_node_parameters_interface()));
+  // Update the existing parameter if the rclcpp version left it declared; newer rclcpp versions
+  // leave invalidly initialized parameters undeclared.
+  if (node_->has_parameter("sampling_interval"))
+  {
+    node_->set_parameter(rclcpp::Parameter("sampling_interval", 0.02));
+    ASSERT_TRUE(filter->configure(
+      "", "TestLeadLagFilter", node_->get_node_logging_interface(),
+      node_->get_node_parameters_interface()));
+  }
+  else
+  {
+    ASSERT_THROW(
+      node_->set_parameter(rclcpp::Parameter("sampling_interval", 0.02)),
+      rclcpp::exceptions::ParameterNotDeclaredException);
+  }
 }
 
 TEST_F(FilterTest, TestLeadLagFilterThrowsUnconfigured)
@@ -210,6 +224,37 @@ TEST_F(FilterTest, TestLeadLagVectorDoubleFilterComputation)
     const double expected = b * out_prev[i] + k * (in2[i] - a * in1[i]);
     EXPECT_NEAR(out[i], expected, 1e-12);
   }
+}
+
+TEST_F(FilterTest, TestLeadLagFilterRejectsNonFiniteDynamicGain)
+{
+  std::shared_ptr<filters::FilterBase<double>> filter =
+    std::make_shared<control_filters::LeadLagFilter<double>>();
+
+  ASSERT_TRUE(filter->configure(
+    "", "TestLeadLagFilter", node_->get_node_logging_interface(),
+    node_->get_node_parameters_interface()));
+
+  EXPECT_FALSE(
+    node_->set_parameter(rclcpp::Parameter("gain", std::numeric_limits<double>::quiet_NaN()))
+      .successful);
+  EXPECT_FALSE(
+    node_->set_parameter(rclcpp::Parameter("gain", std::numeric_limits<double>::infinity()))
+      .successful);
+
+  double out = 0.0;
+  ASSERT_TRUE(filter->update(1.5, out));
+  EXPECT_NEAR(out, 3.0, 1e-12);
+}
+
+TEST_F(FilterTest, TestLeadLagFilterInvalidGainParameter)
+{
+  std::shared_ptr<filters::FilterBase<double>> filter =
+    std::make_shared<control_filters::LeadLagFilter<double>>();
+
+  ASSERT_FALSE(filter->configure(
+    "", "TestLeadLagFilter", node_->get_node_logging_interface(),
+    node_->get_node_parameters_interface()));
 }
 
 int main(int argc, char ** argv)

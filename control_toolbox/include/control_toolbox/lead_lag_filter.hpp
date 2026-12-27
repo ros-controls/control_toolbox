@@ -202,6 +202,10 @@ void LeadLagFilter<T>::set_params(double sampling_interval, double gain, double 
 template <typename T>
 bool LeadLagFilter<T>::configure()
 {
+  // Clear container-backed StorageTypes (where FilterTraits::initialize is a no-op) so a
+  // reconfigure starts from an uninitialized state rather than reusing stale history.
+  old_value_ = StorageType{};
+  filtered_old_value_ = StorageType{};
   Traits::initialize(old_value_);
   Traits::initialize(filtered_old_value_);
   configured_ = true;
@@ -232,8 +236,22 @@ bool LeadLagFilter<T>::configure(const T & initial_input, const T & initial_outp
     return false;
   }
 
-  Traits::assign(old_value_, initial_input);
-  Traits::assign(filtered_old_value_, initial_output);
+  StorageType storage_in;
+  StorageType storage_out;
+  Traits::assign(storage_in, initial_input);
+  Traits::assign(storage_out, initial_output);
+  try
+  {
+    T empty_out{};
+    Traits::validate_input(initial_input, storage_out, empty_out);
+  }
+  catch (const std::runtime_error &)
+  {
+    return false;
+  }
+
+  Traits::assign(old_value_, storage_in);
+  Traits::assign(filtered_old_value_, storage_out);
   configured_ = true;
   return true;
 }

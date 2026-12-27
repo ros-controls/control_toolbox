@@ -38,3 +38,17 @@ TestLeadLagVectorDoubleFilterComputation:
     gain: 2.0
     w_z: 5.0
     w_p: 20.0
+
+TestLeadLagFilterRejectsNonFiniteDynamicGain:
+  ros__parameters:
+    sampling_interval: 0.02
+    gain: 2.0
+    w_z: 5.0
+    w_p: 20.0
+
+TestLeadLagFilterInvalidGainParameter:
+  ros__parameters:
+    sampling_interval: 0.02
+    gain: .NAN
+    w_z: 5.0
+    w_p: 20.0

@@ -213,3 +213,24 @@ TEST(LeadLagFilterTest, SupportsVectorAndWrenchTypes)
   EXPECT_NEAR(out_wrench.wrench.force.x, wrench_filter.k() * 2.0, 1e-12);
   EXPECT_NEAR(out_wrench.wrench.torque.z, wrench_filter.k() * (-4.0), 1e-12);
 }
+
+TEST(LeadLagFilterTest, VectorReconfigureResetsStateAndRejectsMismatchedInitialSizes)
+{
+  control_toolbox::LeadLagFilter<std::vector<double>> filter(0.02, 2.0, 5.0, 20.0);
+  EXPECT_FALSE(filter.configure({0.0}, {0.0, 0.0}));
+  EXPECT_FALSE(filter.is_configured());
+
+  ASSERT_TRUE(filter.configure());
+  std::vector<double> out(2, 0.0);
+  ASSERT_TRUE(filter.update({1.0, 2.0}, out));
+  ASSERT_TRUE(filter.update({4.0, -1.0}, out));
+
+  // Reconfiguring must clear prior vector state so the next update initializes cleanly at
+  // gain * input instead of using history from the previous run.
+  ASSERT_TRUE(filter.configure());
+  std::vector<double> out_reconf(3, 0.0);
+  ASSERT_TRUE(filter.update({3.0, -1.5, 0.5}, out_reconf));
+  EXPECT_NEAR(out_reconf[0], 6.0, 1e-12);
+  EXPECT_NEAR(out_reconf[1], -3.0, 1e-12);
+  EXPECT_NEAR(out_reconf[2], 1.0, 1e-12);
+}

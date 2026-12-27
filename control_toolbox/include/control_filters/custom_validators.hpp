@@ -17,6 +17,7 @@
 
 #include <fmt/core.h>
 
+#include <cmath>
 #include <string>
 
 #include <rclcpp/rclcpp.hpp>
@@ -25,6 +26,20 @@
 
 namespace control_filters
 {
+
+/**
+ * @brief Reject NaN and infinite floating-point parameter values.
+ */
+inline tl::expected<void, std::string> is_finite(rclcpp::Parameter const & parameter)
+{
+  auto param_value = parameter.as_double();
+  if (!std::isfinite(param_value))
+  {
+    return tl::make_unexpected(
+      fmt::format("Parameter '{}' must be finite, got {}.", parameter.get_name(), param_value));
+  }
+  return {};
+}
 
 /**
  * @brief gt_eq, but check only if the value is not NaN

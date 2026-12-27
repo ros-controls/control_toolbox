@@ -161,6 +161,7 @@ target_link_libraries(exponential_filter PUBLIC
 generate_parameter_library(
   lead_lag_filter_parameters
   src/control_filters/lead_lag_filter_parameters.yaml
+  include/control_filters/custom_validators.hpp
 )
 
 add_library(lead_lag_filter SHARED
@@ -168,10 +169,12 @@ add_library(lead_lag_filter SHARED
 )
 target_include_directories(lead_lag_filter PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${EIGEN3_INCLUDE_DIR}>
     $<INSTALL_INTERFACE:include/control_toolbox>
 )
 target_link_libraries(lead_lag_filter PUBLIC
   lead_lag_filter_parameters
+  Eigen3::Eigen
   ${CONTROL_FILTERS_INCLUDE_TARGETS}
 )
 

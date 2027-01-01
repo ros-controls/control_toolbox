@@ -7,6 +7,7 @@ Implement filter plugins for control purposes as [ros/filters](https://github.co
 * Gravity Compensation: implements a gravity compensation algorithm, removing the gravity component from the incoming data (Wrench).
 * Low Pass: implements a low-pass filter based on a time-invariant [Infinite Impulse Response (IIR) filter](https://en.wikipedia.org/wiki/Infinite_impulse_response), for different data types (doubles or wrench).
 * Exponential Filter: Exponential filter for double data type.
+* Lead-Lag Filter: implements a first-order lead-lag compensator discretized with the bilinear (Tustin) transform, for `double`, `std::vector<double>`, and `geometry_msgs::msg::WrenchStamped`.
 
 
 ## Gravity compensation filter
@@ -99,3 +100,26 @@ with
 ### EF: Algorithm
 
   smoothed_value  = alpha * current_value + (1 - alpha) * last_smoothed_value;
+
+## Lead-Lag filter
+
+Implements the continuous-time first-order lead-lag compensator transfer function:
+
+  G(s) = gain * (1 + s / w_z) / (1 + s / w_p)
+
+discretized via the bilinear (Tustin) transform with sample period `T = sampling_interval`.
+
+### LLF: Required parameters
+* `sampling_interval`: sample period `T` in seconds (`> 0.0`)
+* `gain`: DC gain
+* `w_z`: zero corner frequency in rad/s (`> 0.0`)
+* `w_p`: pole corner frequency in rad/s (`> 0.0`)
+
+### LLF: Algorithm
+
+  inv_t2 = 2.0 / sampling_interval;
+  k = gain * w_p * (w_z + inv_t2) / (w_z * (w_p + inv_t2));
+  a = (inv_t2 - w_z) / (inv_t2 + w_z);
+  b = (inv_t2 - w_p) / (inv_t2 + w_p);
+
+  filtered_value = b * filtered_old_value + k * (value - a * old_value);

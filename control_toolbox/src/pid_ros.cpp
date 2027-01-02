@@ -26,11 +26,15 @@
 // ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 // POSSIBILITY OF SUCH DAMAGE.
 
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+
+#include "rcutils/logging_macros.h"
+#include "rcutils/time.h"
 
 #include "control_toolbox/pid_ros.hpp"
 
@@ -209,12 +213,17 @@ bool PidROS::initialize_from_ros_parameters()
     return false;
   }
 
-  if (pid_.initialize(p, i, d, u_max, u_min, antiwindup_strat))
+  Pid::Gains gains(p, i, d, u_max, u_min, antiwindup_strat);
+  std::string error_msg;
+  if (!pid_.set_gains(gains, error_msg))
   {
-    return all_params_available;
+    RCLCPP_ERROR(
+      node_logging_->get_logger(), "Received invalid gains: %s. Skipping new gains.",
+      error_msg.c_str());
+    return false;
   }
-
-  return false;
+  pid_.reset();
+  return all_params_available;
 }
 
 void PidROS::declare_param(const std::string & param_name, rclcpp::ParameterValue param_value)
@@ -230,54 +239,42 @@ bool PidROS::initialize_from_args(
   const AntiWindupStrategy & antiwindup_strat, bool save_i_term)
 {
   Pid::Gains verify_gains(p, i, d, u_max, u_min, antiwindup_strat);
-  std::string error_msg = "";
-  if (!verify_gains.validate(error_msg))
+  std::string error_msg;
+  if (!pid_.set_gains(verify_gains, error_msg))
   {
     RCLCPP_ERROR(
       node_logging_->get_logger(), "Received invalid gains: %s. Skipping new gains.",
       error_msg.c_str());
     return false;
   }
-  else
-  {
-    if (pid_.initialize(p, i, d, u_max, u_min, antiwindup_strat))
-    {
-      const Pid::Gains gains = pid_.get_gains();
-      declare_param(param_prefix_ + "p", rclcpp::ParameterValue(gains.p_gain_));
-      declare_param(param_prefix_ + "i", rclcpp::ParameterValue(gains.i_gain_));
-      declare_param(param_prefix_ + "d", rclcpp::ParameterValue(gains.d_gain_));
-      declare_param(
-        param_prefix_ + "i_clamp_max", rclcpp::ParameterValue(gains.antiwindup_strat_.i_max));
-      declare_param(
-        param_prefix_ + "i_clamp_min", rclcpp::ParameterValue(gains.antiwindup_strat_.i_min));
-      declare_param(param_prefix_ + "u_clamp_max", rclcpp::ParameterValue(gains.u_max_));
-      declare_param(param_prefix_ + "u_clamp_min", rclcpp::ParameterValue(gains.u_min_));
-      declare_param(
-        param_prefix_ + "tracking_time_constant",
-        rclcpp::ParameterValue(antiwindup_strat.tracking_time_constant));
-      declare_param(
-        param_prefix_ + "error_deadband", rclcpp::ParameterValue(antiwindup_strat.error_deadband));
-      declare_param(
-        param_prefix_ + "saturation",
-        rclcpp::ParameterValue(std::isfinite(gains.u_max_) || std::isfinite(gains.u_min_)));
-      declare_param(
-        param_prefix_ + "antiwindup_strategy",
-        rclcpp::ParameterValue(gains.antiwindup_strat_.to_string()));
-      declare_param(param_prefix_ + "save_i_term", rclcpp::ParameterValue(save_i_term));
-      declare_param(
-        param_prefix_ + "activate_state_publisher",
-        rclcpp::ParameterValue(rt_state_pub_ != nullptr));
+  pid_.reset();
+  const Pid::Gains gains = pid_.get_gains();
+  declare_param(param_prefix_ + "p", rclcpp::ParameterValue(gains.p_gain_));
+  declare_param(param_prefix_ + "i", rclcpp::ParameterValue(gains.i_gain_));
+  declare_param(param_prefix_ + "d", rclcpp::ParameterValue(gains.d_gain_));
+  declare_param(
+    param_prefix_ + "i_clamp_max", rclcpp::ParameterValue(gains.antiwindup_strat_.i_max));
+  declare_param(
+    param_prefix_ + "i_clamp_min", rclcpp::ParameterValue(gains.antiwindup_strat_.i_min));
+  declare_param(param_prefix_ + "u_clamp_max", rclcpp::ParameterValue(gains.u_max_));
+  declare_param(param_prefix_ + "u_clamp_min", rclcpp::ParameterValue(gains.u_min_));
+  declare_param(
+    param_prefix_ + "tracking_time_constant",
+    rclcpp::ParameterValue(antiwindup_strat.tracking_time_constant));
+  declare_param(
+    param_prefix_ + "error_deadband", rclcpp::ParameterValue(antiwindup_strat.error_deadband));
+  declare_param(
+    param_prefix_ + "saturation",
+    rclcpp::ParameterValue(std::isfinite(gains.u_max_) || std::isfinite(gains.u_min_)));
+  declare_param(
+    param_prefix_ + "antiwindup_strategy",
+    rclcpp::ParameterValue(gains.antiwindup_strat_.to_string()));
+  declare_param(param_prefix_ + "save_i_term", rclcpp::ParameterValue(save_i_term));
+  declare_param(
+    param_prefix_ + "activate_state_publisher", rclcpp::ParameterValue(rt_state_pub_ != nullptr));
 
-      set_parameter_event_callback();
-      return true;
-    }
-    else
-    {
-      RCLCPP_ERROR(node_logging_->get_logger(), "Failed to initialize PID controller");
-      return false;
-    }
-  }
-  return false;
+  set_parameter_event_callback();
+  return true;
 }
 
 void PidROS::reset()
@@ -292,6 +289,26 @@ void PidROS::reset(bool save_i_term) { pid_.reset(save_i_term); }
 double PidROS::compute_command(double error, const rclcpp::Duration & dt)
 {
   double cmd = pid_.compute_command(error, dt);
+  if (!is_zero(dt.seconds()))
+  {
+    if (!std::isfinite(error))
+    {
+      RCUTILS_LOG_ERROR_THROTTLE_NAMED(
+        RCUTILS_STEADY_TIME, 1000, node_logging_->get_logger().get_name(),
+        "Received a non-finite error value");
+    }
+    else if (!std::isfinite(cmd))
+    {
+      double p_error, i_term, d_error;
+      get_current_pid_errors(p_error, i_term, d_error);
+      if (!std::isfinite(d_error))
+      {
+        RCUTILS_LOG_ERROR_THROTTLE_NAMED(
+          RCUTILS_STEADY_TIME, 1000, node_logging_->get_logger().get_name(),
+          "Received a non-finite error/error_dot value");
+      }
+    }
+  }
   publish_pid_state(cmd, error, dt);
   return cmd;
 }
@@ -299,6 +316,12 @@ double PidROS::compute_command(double error, const rclcpp::Duration & dt)
 double PidROS::compute_command(double error, double error_dot, const rclcpp::Duration & dt)
 {
   double cmd = pid_.compute_command(error, error_dot, dt);
+  if (!is_zero(dt.seconds()) && (!std::isfinite(error) || !std::isfinite(error_dot)))
+  {
+    RCUTILS_LOG_ERROR_THROTTLE_NAMED(
+      RCUTILS_STEADY_TIME, 1000, node_logging_->get_logger().get_name(),
+      "Received a non-finite error/error_dot value");
+  }
   publish_pid_state(cmd, error, dt);
   return cmd;
 }
@@ -316,38 +339,29 @@ bool PidROS::set_gains(
 
 bool PidROS::set_gains(const Pid::Gains & gains)
 {
-  std::string error_msg = "";
-  if (!gains.validate(error_msg))
+  std::string error_msg;
+  if (!pid_.set_gains(gains, error_msg))
   {
     RCLCPP_ERROR(
       node_logging_->get_logger(), "Received invalid gains: %s. Skipping new gains.",
       error_msg.c_str());
     return false;
   }
-  else
-  {
-    if (pid_.set_gains(gains))
-    {
-      node_params_->set_parameters(
-        {rclcpp::Parameter(param_prefix_ + "p", gains.p_gain_),
-         rclcpp::Parameter(param_prefix_ + "i", gains.i_gain_),
-         rclcpp::Parameter(param_prefix_ + "d", gains.d_gain_),
-         rclcpp::Parameter(param_prefix_ + "i_clamp_max", gains.antiwindup_strat_.i_max),
-         rclcpp::Parameter(param_prefix_ + "i_clamp_min", gains.antiwindup_strat_.i_min),
-         rclcpp::Parameter(param_prefix_ + "u_clamp_max", gains.u_max_),
-         rclcpp::Parameter(param_prefix_ + "u_clamp_min", gains.u_min_),
-         rclcpp::Parameter(
-           param_prefix_ + "tracking_time_constant",
-           gains.antiwindup_strat_.tracking_time_constant),
-         rclcpp::Parameter(
-           param_prefix_ + "error_deadband", gains.antiwindup_strat_.error_deadband),
-         rclcpp::Parameter(param_prefix_ + "saturation", true),
-         rclcpp::Parameter(
-           param_prefix_ + "antiwindup_strategy", gains.antiwindup_strat_.to_string())});
-      return true;
-    }
-  }
-  return false;
+  node_params_->set_parameters(
+    {rclcpp::Parameter(param_prefix_ + "p", gains.p_gain_),
+     rclcpp::Parameter(param_prefix_ + "i", gains.i_gain_),
+     rclcpp::Parameter(param_prefix_ + "d", gains.d_gain_),
+     rclcpp::Parameter(param_prefix_ + "i_clamp_max", gains.antiwindup_strat_.i_max),
+     rclcpp::Parameter(param_prefix_ + "i_clamp_min", gains.antiwindup_strat_.i_min),
+     rclcpp::Parameter(param_prefix_ + "u_clamp_max", gains.u_max_),
+     rclcpp::Parameter(param_prefix_ + "u_clamp_min", gains.u_min_),
+     rclcpp::Parameter(
+       param_prefix_ + "tracking_time_constant", gains.antiwindup_strat_.tracking_time_constant),
+     rclcpp::Parameter(param_prefix_ + "error_deadband", gains.antiwindup_strat_.error_deadband),
+     rclcpp::Parameter(param_prefix_ + "saturation", true),
+     rclcpp::Parameter(
+       param_prefix_ + "antiwindup_strategy", gains.antiwindup_strat_.to_string())});
+  return true;
 }
 
 void PidROS::publish_pid_state(double cmd, double error, rclcpp::Duration dt)
@@ -550,7 +564,13 @@ void PidROS::set_parameter_event_callback()
 
     if (changed)
     {
-      pid_.set_gains(gains);
+      std::string error_msg;
+      if (!pid_.set_gains(gains, error_msg))
+      {
+        RCLCPP_ERROR(
+          node_logging_->get_logger(), "Received invalid gains: %s. Skipping new gains.",
+          error_msg.c_str());
+      }
     }
 
     return result;

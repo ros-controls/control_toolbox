@@ -34,7 +34,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <iostream>
 #include <stdexcept>
 
 #include "control_toolbox/pid.hpp"
@@ -128,55 +127,61 @@ bool Pid::set_gains(
   double p, double i, double d, double u_max, double u_min,
   const AntiWindupStrategy & antiwindup_strat)
 {
+  std::string error_msg;
+  return set_gains(p, i, d, u_max, u_min, antiwindup_strat, error_msg);
+}
+
+bool Pid::set_gains(
+  double p, double i, double d, double u_max, double u_min,
+  const AntiWindupStrategy & antiwindup_strat, std::string & error_msg)
+{
   try
   {
     Gains gains(p, i, d, u_max, u_min, antiwindup_strat);
-    if (set_gains(gains))
-    {
-      return true;
-    }
+    return set_gains(gains, error_msg);
   }
   catch (const std::exception & e)
   {
-    std::cerr << e.what() << '\n';
+    error_msg = e.what();
   }
   return false;
 }
 
 bool Pid::set_gains(const Gains & gains_in)
 {
-  std::string error_msg = "";
+  std::string error_msg;
+  return set_gains(gains_in, error_msg);
+}
+
+bool Pid::set_gains(const Gains & gains_in, std::string & error_msg)
+{
+  error_msg.clear();
   if (!gains_in.validate(error_msg))
   {
-    std::cerr << "PID: Invalid gains: " << error_msg << ". Skipping new gains." << std::endl;
     return false;
   }
-  else
-  {
-    Gains gains = gains_in;
+  Gains gains = gains_in;
 
-    if (gains.antiwindup_strat_.type == AntiWindupStrategy::BACK_CALCULATION)
+  if (gains.antiwindup_strat_.type == AntiWindupStrategy::BACK_CALCULATION)
+  {
+    if (
+      is_zero(gains.antiwindup_strat_.tracking_time_constant) && !is_zero(gains.d_gain_) &&
+      !is_zero(gains.i_gain_))
     {
-      if (
-        is_zero(gains.antiwindup_strat_.tracking_time_constant) && !is_zero(gains.d_gain_) &&
-        !is_zero(gains.i_gain_))
-      {
-        // Default value for tracking time constant for back calculation technique
-        gains.antiwindup_strat_.tracking_time_constant = std::sqrt(gains.d_gain_ / gains.i_gain_);
-      }
-      else if (
-        is_zero(gains.antiwindup_strat_.tracking_time_constant) && is_zero(gains.d_gain_) &&
-        !is_zero(gains.i_gain_))
-      {
-        // Default value for tracking time constant for back calculation technique
-        gains.antiwindup_strat_.tracking_time_constant = gains.p_gain_ / gains.i_gain_;
-      }
+      // Default value for tracking time constant for back calculation technique
+      gains.antiwindup_strat_.tracking_time_constant = std::sqrt(gains.d_gain_ / gains.i_gain_);
     }
-    // blocking, as set_gains() is called from non-RT thread
-    gains_box_.set(gains);
-    return true;
+    else if (
+      is_zero(gains.antiwindup_strat_.tracking_time_constant) && is_zero(gains.d_gain_) &&
+      !is_zero(gains.i_gain_))
+    {
+      // Default value for tracking time constant for back calculation technique
+      gains.antiwindup_strat_.tracking_time_constant = gains.p_gain_ / gains.i_gain_;
+    }
   }
-  return false;
+  // blocking, as set_gains() is called from non-RT thread
+  gains_box_.set(gains);
+  return true;
 }
 
 double Pid::compute_command(double error, const double & dt_s)
@@ -194,8 +199,7 @@ double Pid::compute_command(double error, const double & dt_s)
   // don't reset controller but return NaN
   if (!std::isfinite(error))
   {
-    std::cerr << "Received a non-finite error value\n";
-    return cmd_ = std::numeric_limits<float>::quiet_NaN();
+    return cmd_ = std::numeric_limits<double>::quiet_NaN();
   }
 
   // Calculate the derivative error
@@ -260,7 +264,6 @@ double Pid::compute_command(double error, double error_dot, const double & dt_s)
   // Don't reset controller but return NaN
   if (!std::isfinite(error) || !std::isfinite(error_dot))
   {
-    std::cerr << "Received a non-finite error/error_dot value\n";
     return cmd_ = std::numeric_limits<double>::quiet_NaN();
   }
 

@@ -31,6 +31,8 @@
 #ifndef CONTROL_TOOLBOX__SINUSOID_HPP_
 #define CONTROL_TOOLBOX__SINUSOID_HPP_
 
+#include <string>
+
 namespace control_toolbox
 {
 /**
@@ -65,9 +67,15 @@ public:
   virtual ~Sinusoid();
 
   /**
-   * Prints the parameters of the sine wave to stdout (for debugging)
+   * \brief Return the parameters of the sine wave as a string.
    */
-  void debug();
+  std::string string() const;
+
+  /**
+   * Prints the parameters of the sine wave to stdout (for debugging)
+   * \deprecated Use string() instead and log with your preferred logger.
+   */
+  [[deprecated("Use string() instead and log with your preferred logger.")]] void debug();
 
   /**
    * \brief Gets the value and derivatives of the sinusoid at a given time
